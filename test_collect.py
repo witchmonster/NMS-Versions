@@ -30,7 +30,20 @@ class Collector(unittest.TestCase):
         target = collect.ROOT / "target" / "tests"
         target.mkdir(parents=True, exist_ok=True)
         self.root = Path(tempfile.mkdtemp(prefix=self._testMethodName + "-", dir=target))
-        self.output = self.root / "nms-versions.json"
+        self.enterContext(patch.object(collect, "ROOT", self.root))
+        self.output = self.root / "target" / "proposals" / "nms-versions-proposal.json"
+        self.output.parent.mkdir(parents=True)
+
+    def test_published_catalog_and_other_export_paths_are_read_only(self):
+        accepted = self.root / "nms-versions.json"
+        original = encoded(collect.produce(raw(item())))
+        accepted.write_bytes(original)
+        with patch.object(collect, "fetch") as fetch:
+            for destination in (accepted, self.root / "other-proposal.json", self.output.parent / "nms-versions.json"):
+                with self.subTest(destination=destination), self.assertRaisesRegex(ValueError, "accepted catalog stays read-only"):
+                    collect.refresh(destination, accepted)
+            fetch.assert_not_called()
+        self.assertEqual(accepted.read_bytes(), original)
 
     def test_label_lookup_uses_full_exe_not_gog_or_steam_namespace(self):
         index = collect.produce(raw(item()))

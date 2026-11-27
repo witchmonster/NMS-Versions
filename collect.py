@@ -1,4 +1,4 @@
-"""Refresh the public Windows EXE-label index from official GOG metadata.
+"""Prepare a private proposal for the Windows EXE-label index from official GOG metadata.
 
 The developer-label suffix interpretation is an approved NMS-specific rule,
 not a claim that GOG and Steam binaries or decoder compatibility are equal.
@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 from datetime import datetime, timezone
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -228,6 +229,10 @@ def read(path):
 
 def refresh(output, history=None, source_file=None):
     output = Path(output).absolute()
+    proposal_root = ROOT / "target" / "proposals"
+    if (output.resolve() != output or not output.is_relative_to(proposal_root)
+            or output == proposal_root or not output.name.endswith("-proposal.json")):
+        raise ValueError("Use a private target/proposals/*-proposal.json path. The accepted catalog stays read-only.")
     for parent in [output.parent, *output.parents]:
         if parent.is_symlink() or parent.is_junction():
             raise ValueError("Refuse a linked output directory")
@@ -277,12 +282,20 @@ def refresh(output, history=None, source_file=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--history", type=Path, help="Read accepted prior history/legacy notes without changing it")
+    parser.add_argument("--output", required=True, type=Path, help="Private target/proposals/*-proposal.json output")
+    parser.add_argument("--history", default=ROOT / "nms-versions.json", type=Path,
+                        help="Read accepted catalog history and curated fields without changing it")
     parser.add_argument("--source-file", type=Path, help="Replay captured official GOG response; no network request")
     args = parser.parse_args()
+    previous = read(args.history)
+    if previous is None:
+        raise ValueError("A foreground proposal needs the existing accepted catalog.")
     changed, index = refresh(args.output, args.history, args.source_file)
-    print(json.dumps({"changed": changed, "buildCount": len(index["builds"]) + len(index.get("exactBuilds", {}))}))
+    if read(args.history) != previous:
+        raise ValueError("The accepted catalog changed. Reconcile the proposal before review.")
+    print(json.dumps({"changed": changed, "published": False, "predecessorSha256": sha256(previous).hexdigest(),
+                      "proposalSha256": sha256(args.output.read_bytes()).hexdigest(),
+                      "buildCount": len(index["builds"]) + len(index.get("exactBuilds", {}))}))
 
 
 if __name__ == "__main__":
