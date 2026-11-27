@@ -293,7 +293,7 @@ def main():
     changed, index = refresh(args.output, args.history, args.source_file)
     if read(args.history) != previous:
         raise ValueError("The accepted catalog changed. Reconcile the proposal before review.")
-    print(json.dumps({"changed": changed, "published": False, "predecessorSha256": sha256(previous).hexdigest(),
+    print(json.dumps({"changed": changed, "published": False, "historyInputSha256": sha256(previous).hexdigest(),
                       "proposalSha256": sha256(args.output.read_bytes()).hexdigest(),
                       "buildCount": len(index["builds"]) + len(index.get("exactBuilds", {}))}))
 
