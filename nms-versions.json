@@ -37,6 +37,13 @@
       "family": "HolidayExpeditions2026",
       "gogPublishedAt": "2026-11-25T10:54:29Z",
       "version": "7.15"
+    },
+    {
+      "displayName": "Holiday Expeditions 7.16",
+      "executableBuild": "187408",
+      "family": "HolidayExpeditions2026",
+      "gogPublishedAt": "2026-12-01T11:44:34Z",
+      "version": "7.16"
     }
   ],
   "exactBuilds": {
